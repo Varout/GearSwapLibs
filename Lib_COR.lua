@@ -44,6 +44,7 @@ end
 -- Setup vars that are user-independent.  state.Buff vars initialized here will automatically be tracked.
 function job_setup()
     mage_subjobs = S{'WHM', 'RDM', 'SCH'}
+    movement_activation = S{'sneak', 'invisible'}
 
     state.IdleMode:options('Normal', 'MagicEvasion')
     state.OffenseMode:options('Normal', 'Hybrid')
@@ -133,11 +134,47 @@ end
 -- Set eventArgs.useMidcastGear to true if we want midcast gear equipped on precast.
 function job_precast(spell, action, spellMap, eventArgs)
     if spell.action_type == 'Ranged Attack' or spell.type == 'WeaponSkill' or spell.type == 'CorsairShot' then
-        if state.QdElement:contains(spell.english) then
-            equip(sets.precast.CorsairShot[state.QdMode.current])
+        local precastSet = {}
+        local custom_logic_used = false
+
+        if spell.type == 'CorsairShot' then
+            --  Quickshot Element Check
+            if state.QdElement:contains(spell.english) then
+                precastSet = set_combine(precastSet, sets.precast.CorsairShot[state.QdMode.current])
+            else
+                precastSet = set_combine(precastSet, sets.precast.CorsairShot['Accuracy'])
+            end
+
+            --  Weather check
+            if spell.type == 'CorsairShot' and (spell.element == world.weather_element or spell.element == world.day_element) then
+                precastSet = set_combine(precastSet, gear.ObiAll)
+            end
+            custom_logic_used = true
+
+        elseif spell.type == 'WeaponSkill' and sets.precast.WS[spell.english] then
+            precastSet = sets.precast.WS[spell.english]
+
+            --  Weather check
+            if spell.element and (spell.element == world.weather_element or spell.element == world.day_element) then
+                if gear.Obi['All'] then
+                    precastSet = set_combine(precastSet, gear.Obi['All'])
+                elseif gear.Obi[spell.element] then
+                    precastSet = set_combine(precastSet, gear.Obi[spell.element])
+                end
+            end
+            custom_logic_used = true
+
         end
+
+        if custom_logic_used then
+            equip(precastSet)
+        end
+
         -- Check that proper ammo is available if we're using ranged attacks or similar.
         do_bullet_checks(spell, spellMap, eventArgs)
+        if custom_logic_used then
+            eventArgs.handled = true
+        end
 
     elseif spell.action_type == 'Magic' and buffactive['Silence'] then
         cancel_spell()
@@ -148,20 +185,6 @@ function job_precast(spell, action, spellMap, eventArgs)
         if sets.precast.FoldDoubleBust then
             equip(sets.precast.FoldDoubleBust)
             eventArgs.handled = true
-        end
-    end
-end
-
-
-function job_post_precast(spell, action, spellMap, eventArgs)
-    -- Equip obi if weather/day matches for WS/Quick Draw.
-    if spell.type == 'WeaponSkill' or spell.type == 'CorsairShot' then
-        if spell.english == 'Leaden Salute' and (world.weather_element == 'Dark' or world.day_element == 'Dark') then
-            equip(sets.DarkObi)
-        elseif spell.english == 'Wildfire' and (world.weather_element == 'Fire' or world.day_element == 'Fire') then
-            equip(sets.FireObi)
-        -- elseif spell.type == 'CorsairShot' and (spell.element == world.weather_element or spell.element == world.day_element) then
-        --     equip(sets.Obi)
         end
     end
 end
@@ -204,11 +227,19 @@ end
 
 
 function job_buff_change(buff,gain)
-    -- If we gain or lose any haste buffs, adjust which gear set we target.
     if S{'haste', 'march', 'mighty guard', 'embrava', 'haste samba', 'geo-haste', 'indi-haste'}:contains(buff:lower()) then
+    -- If we gain or lose any haste buffs, adjust which gear set we target.
         determine_haste_group()
         if not midaction() then
             handle_equipping_gear(player.status)
+        end
+
+    elseif movement_activation:contains(buff:lower()) then
+        --  If we gain or lose sneak or invisible, equip/unequip movement set
+        if gain then
+            equip(sets.movement)
+        else
+            equip(customize_idle_set())
         end
     end
 end
@@ -277,7 +308,7 @@ end
 --[[
     The min and max values here seem to be static, and it is useful to use the distance add-on
     while on COR and your sweet-spot will be when the colours are blue
-    Code tacken from DistancePlus by Sammeh
+    Code inspired by the work done in DistancePlus by Sammeh
 ]]
 function is_in_ts_sweet_spot(target_distance, target_model_size)
     local t = windower.ffxi.get_mob_by_target('t')
@@ -410,14 +441,14 @@ function do_bullet_checks(spell, spellMap, eventArgs)
     if spell.type == 'WeaponSkill' then
         if spell.skill == "Marksmanship" then
             if spell.element == 'None' then
-                -- physical weaponskills
+                --  Physical weaponskills
                 bullet_name = gear.WSbullet
             else
-                -- magical weaponskills
+                --  Magical weaponskills
                 bullet_name = gear.MAbullet
             end
         else
-            -- Ignore non-ranged weaponskills
+            --  Ignore non-ranged weaponskills
             return
         end
     elseif spell.type == 'CorsairShot' then
@@ -475,13 +506,8 @@ end
 
 -- Select default macro book on initial load or subjob change.
 function select_default_macro_book()
-    -- if player.sub_job == 'DNC' then
-        -- set_macro_page(2, 7)
-        -- send_command('wait 2; input /lockstyleset 100')
-    -- else
-        set_macro_page(1, 2)
-        send_command('wait 2; input /lockstyleset 003')
-    -- end
+    set_macro_page(1, 2)
+    send_command('wait 2; input /lockstyleset 003')
 end
 
 
