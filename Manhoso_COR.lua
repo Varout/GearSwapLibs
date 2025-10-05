@@ -119,10 +119,11 @@ function init_gear_sets()
     --  Feet
     -- gear.Adhemar.FeetB =
 
+    gear.Obi = {}
     --  Elemental Obis
-    gear.ObiDark = { waist = "Anrin Obi" }
-    gear.ObiFire = { waist = "Karin Obi" }
-    gear.ObiAll  = { waist = "Hachirin-no-Obi" }
+    gear.Obi['Dark'] = { waist = "Anrin Obi" }
+    gear.Obi['Fire'] = { waist = "Karin Obi" }
+    -- gear.Obi['All']  = { waist = "Hachirin-no-Obi" }
 
     -- Elemental Belts
     gear.BeltFire = { waist = "Flame Belt" }
