@@ -47,7 +47,7 @@ function init_gear_sets()
     --  Special Ammo
     gear.BulletRA       = "Chrono Bullet"
     gear.BulletWSAttack = "Chrono Bullet"
-    gear.BulletWSMagic  = "Devastating Bullet"
+    gear.BulletWSMagic  = "Living Bullet"
     gear.BulletQDAcc    = "Devastating Bullet"
     gear.BulletQDHyb    = "Animikii Bullet"
     gear.BulletQDAtt    = "Hauksbok Bullet"
@@ -323,6 +323,8 @@ function init_gear_sets()
     -- sets.engaged.MaxHaste.HighAcc = set_combine(sets.engaged.MaxHaste.MidAcc, {})
     -- sets.engaged.MaxHaste.Fodder = set_combine(sets.engaged.MaxHaste, {})
 
+    --  Put on max resistance if engaged at range and not taking any action
+    sets.engaged["Ranged"] = sets.idle['MagicEvasion']
 
     --  ----------------------------------------------------------------------------------------------------
     --   Precast Sets
@@ -330,11 +332,18 @@ function init_gear_sets()
     sets.precast = {}
 
     sets.precast.JA = {}
-    sets.precast.JA['Random Deal'] = { body  = gear.RelicBody }
-    sets.precast.JA['Snake Eye']   = { legs  = gear.RelicLegs }
-    sets.precast.JA['Triple Shot'] = { body  = gear.EmpyreanBody }
-    sets.precast.JA['Wild Card']   = { feet  = gear.RelicFeet }
-    sets.precast.FoldDoubleBust    = { hands = gear.RelicHands }
+    sets.precast.JA['Triple Shot'] = {
+        -- head        = 'Oshosi Mask +1',
+        body        = gear.EmpyreanBody,
+        hands       = gear.RelicHands,
+        -- legs        = 'Osh. Trousers +1',
+        -- feet        = 'Osh. Leggings +1',
+    }
+    sets.precast.JA['Random Deal']   = { body  = gear.RelicBody }
+    sets.precast.JA['Snake Eye']     = { legs  = gear.RelicLegs }
+    sets.precast.JA['Triple Shot']   = { body  = gear.EmpyreanBody }
+    sets.precast.JA['Wild Card']     = { feet  = gear.RelicFeet }
+    sets.precast.FoldDoubleBust      = { hands = gear.RelicHands }
 
     --  Combine with the Magic Evasion/DT Set
     --  "Phantom Roll" ability delay -10, No enhanced duration
@@ -670,13 +679,7 @@ function init_gear_sets()
         back        = gear.AmbuscadeRangedCrit,
     }
 
-    sets.midcast["Triple Shot"] = {
-        -- head        = 'Oshosi Mask +1',
-        body        = gear.EmpyreanBody,
-        hands       = gear.RelicHands,
-        -- legs        = 'Osh. Trousers +1',
-        -- feet        = 'Osh. Leggings +1',
-    }
+    sets.midcast["Triple Shot"] = sets.precast.JA['Triple Shot']
 
     sets.midcast["True Shot"] = {
     }
