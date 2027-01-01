@@ -1,10 +1,11 @@
 -------------------------------------------------------------------------------------------------------------------
--- (Original: Motenten / Modified: Arislan, Varrout)
+-- (Original: Motenten / Modified:  , Varrout)
 -------------------------------------------------------------------------------------------------------------------
 --[[    Custom Features:
 
-        QuickDraw Selector      Cycle through available primary and secondary shot types,
-                                  and trigger with a single macro
+        QuickDraw Selector      Cycle through the six elemental shots, and trigger with a single macro
+                                  Elemental shots use sets.precast.CorsairShot['Attack']
+                                  Light Shot and Dark Shot use sets.precast.CorsairShot['Accuracy']
         Haste Detection         Detects current magic haste level and equips corresponding engaged set to
                                   optimize delay reduction (automatic)
         Haste Mode              Toggles between Haste II and Haste I recieved, used by Haste Detection [WinKey-H]
@@ -30,6 +31,80 @@
 --]]
 
 -------------------------------------------------------------------------------------------------------------------
+-- Text manipulation-related items
+-------------------------------------------------------------------------------------------------------------------
+local EARTH = 'Earth'
+local WATER = 'Water'
+local WIND = 'Wind'
+local FIRE = 'Fire'
+local ICE = 'Ice'
+local THUNDER = 'Thunder'
+local LIGHT = 'Light'
+local DARK = 'Dark'
+
+local element_colour_map = {
+    [EARTH]    = '(255,255,  0)',
+    [WATER]    = '(  0,  0,255)',
+    [WIND]     = '(  0,255,128)',
+    [FIRE]     = '(255,  0,  0)',
+    [ICE]      = '(  0,255,255)',
+    [THUNDER]  = '(255, 85,230)',
+    [LIGHT]    = '(255,255,255)',
+    [DARK]     = '(255,255,255)',
+}
+
+local HASTE1 = 'Haste I'
+local HASTE2 = 'Haste II'
+local NORMAL = 'Normal'
+local HYBRID = 'Hybrid'
+local MAGEVA = 'MagicEvasion'
+local ATTACK = 'Attack'
+local ACCURACY = 'Accuracy'
+local FAST = 'Fast'
+local MELEE = 'Melee'
+local RANGED = 'Ranged'
+
+local text_colour_map = {
+    [RANGED] = ICE,
+    [HASTE2] = WIND,
+    [HYBRID] = WIND,
+    [FAST]   = THUNDER,
+    [MAGEVA] = ICE,
+    [ATTACK] = ICE,
+    [ACCURACY] = WIND,
+}
+
+
+function capitaliseLeadingLetter(str)
+    return str:gsub("^%l", string.upper)
+end
+
+
+function apply_text_colour(text_string, text_colour)
+    if text_colour then
+        text_string = '\\cs' .. text_colour .. text_string .. '\\cr'
+    end
+
+    return capitaliseLeadingLetter(text_string)
+end
+
+
+function generate_qd_text(qd_text)
+    if colourful_qd_text then
+        local shot_text = 'shot'
+        local shot_element = capitaliseLeadingLetter(qd_text:sub(1, #qd_text - #shot_text):trim())
+        local rbg_colour_code = element_colour_map[shot_element]
+
+        qd_text = apply_text_colour(shot_element, rbg_colour_code) .. ' Shot'
+    else
+        qd_text = '\\cs' .. element_colour_map[WIND] .. qd_text .. '\\cr'
+    end
+
+    return qd_text
+end
+
+
+-------------------------------------------------------------------------------------------------------------------
 -- Setup functions for this job.  Generally should not be modified.
 -------------------------------------------------------------------------------------------------------------------
 -- Initialization function for this job file.
@@ -44,17 +119,23 @@ end
 -- Setup vars that are user-independent.  state.Buff vars initialized here will automatically be tracked.
 function job_setup()
     mage_subjobs = S{'WHM', 'RDM', 'SCH'}
+    movement_activation = S{'sneak', 'invisible'}
 
-    state.IdleMode:options('Normal', 'MagicEvasion')
-    state.OffenseMode:options('Normal', 'Hybrid')
-    state.WeaponskillMode:options('Normal', 'Accuracy')
-    state.MovementMode = M{['description'] = 'Movement Mode', 'Normal', 'Fast'}
-    state.HasteMode = M{['description'] = 'Haste Mode', 'Haste I', 'Haste II'}
+    hasteStatus = ''
 
-    --  QuickDraw Selector: Mode, and Element
-    state.QdMode = M{['description'] = "QD Mode", "Attack", "Hybrid"}
-    state.QdElement = M{['description'] = 'QD Element', 'Earth Shot', 'Water Shot', 'Wind Shot', 'Fire Shot', 'Ice Shot', 'Thunder Shot'}
+    state.IdleMode:options(NORMAL, MAGEVA)
+    state.OffenseMode:options(NORMAL, HYBRID)
+    state.WeaponskillMode:options(NORMAL, ACCURACY)
+    state.MovementMode = M{['description'] = 'Movement Mode', NORMAL, FAST}
+    state.HasteMode = M{['description'] = 'Haste Mode', HASTE1, HASTE2}
+    --  Melee: normal engaged sets.  Ranged: sets.engaged['Ranged'] (for shooting while engaged).
+    state.EngagedMode = M{['description'] = 'Engaged Mode', MELEE, RANGED}
+
+    --  QuickDraw Selector: Element
+    state.QdElement = M{['description'] = 'Quick Draw Element', 'Earth Shot', 'Water Shot', 'Wind Shot', 'Fire Shot', 'Ice Shot', 'Thunder Shot'}
     state.QdElement:set('Fire Shot')
+    --  For the display window, if false, displays text in green, otherwise uses element-shot-colour matching
+    colourful_qd_text = true
 
     -- Whether a warning has been given for low ammo
     state.warned = M(false)
@@ -73,31 +154,36 @@ function user_setup()
     gear.WSbullet = "Chrono Bullet"
     gear.MAbullet = "Devastating Bullet"
     gear.QDbullet = "Hauksbok Bullet"
-    options.ammo_warning_limit = 5
+    options.ammo_warning_limit = 15
 
     --  Keybinds (! = ALT / @ = WIN / ^ = CTRL)
     --  Job Ability Shortcuts
     send_command('bind @b input /ja "Bolter\'s Roll" <me>')
-
     --  Cycle through Quick Draw elements
-    send_command('bind @w gs c cycle QdElement')
-    send_command('bind @e gs c cycleback QdElement')
-    send_command('bind @t gs c cycle QdMode')
+    send_command('bind @q gs c cycleback QdElement')
+    send_command('bind @e gs c cycle QdElement')
     --  Quick Draw actions
     send_command('bind @` gs c qd')
     send_command('bind @1 gs c qdlight')
     send_command('bind @2 gs c qddark')
-
     --  Cycle through different modes
     send_command('bind @h gs c cycle HasteMode')
+    send_command('bind @d gs c cycle EngagedMode')
     send_command('bind ^f9 gs c cycle IdleMode')
     send_command('bind ^f10 gs c cycle OffenseMode')
     send_command('bind ^f11 gs c cycle WeaponskillMode')
     send_command('bind ^f12 gs c cycle MovementMode')
-
+    --  Sets commands for Sneak & Invisible based on Subjob
     handle_sneak_invis_assignments()
 
     select_default_macro_book()
+
+    --  Make sure the box transparency doesn't get darker on Subjob change
+    if gearswap_ui_box then
+        gearswap_ui_box:hide()
+    end
+    gearswap_ui_box = texts.new(get_ui_config())
+    display_ui()
 end
 
 
@@ -105,25 +191,95 @@ end
 function user_unload()
     --  Job Ability Shortcuts
     send_command('unbind @b')   --  Bolter's Roll
-
     send_command('unbind ^,')   --  Sneak (or Spectral Jig)
     send_command('unbind ^.')   --  Invisible
-
     --  Cycle through Quick Draw elements
-    send_command('unbind @w')
-    send_command('unbind @e')
-    send_command('unbind @t')
+    send_command('unbind @q')   --  cycle QdElement
+    send_command('unbind @e')   --  cycleback QdElement
     --  Quick Draw actions
     send_command('unbind @`')   --  Quick Draw with selected element
     send_command('unbind @1')   --  Light Shot
     send_command('unbind @2')   --  Dark Shot
-
     --  Cycle through different modes
     send_command('unbind @h')   --  HastMode
+    send_command('unbind @d')   --  EngagedMode
     send_command('unbind ^f9')  --  IdleMode
     send_command('unbind ^f10') --  OffenseMode
     send_command('unbind ^f11') --  WeaponskillMode
     send_command('unbind ^f12') --  MovementMode
+    gearswap_ui_box:hide()
+end
+
+
+--  ----------------------------------------------------------------------------------------------------
+--                      Textbox functions & config
+--  ----------------------------------------------------------------------------------------------------
+--  Used to Display/Refresh UI
+function display_ui()
+    gearswap_ui_box:text(get_ui_text())
+    gearswap_ui_box:show()
+end
+
+function reset_ui()
+    gearswap_ui_box:hide()
+    gearswap_ui_box = texts.new(get_ui_config())
+    display_ui()
+end
+
+function get_ui_text()
+    output = ''
+    local colourHaste = element_colour_map[text_colour_map[state.HasteMode.current]]
+    local colourIdle = element_colour_map[text_colour_map[state.IdleMode.current]]
+    local colourOffense = element_colour_map[text_colour_map[state.OffenseMode.current]]
+    local colourWeaponskill = element_colour_map[text_colour_map[state.WeaponskillMode.current]]
+    local colourMovement = element_colour_map[text_colour_map[state.MovementMode.current]]
+
+    local title = player.name .. ': Corsair'
+    local max_length = 46
+    local title_buffer = (46 - #title) / 2
+
+    --  Get your name and job centered
+    output = output .. string.rep(' ', title_buffer) .. title ..'\n'
+    output = output .. string.rep(' ', max_length) .. '\n'
+    --  Mode states
+    output = output .. 'Haste Status: '.. hasteStatus .. '\n\n'
+    output = output .. '(Win  + H)   | Haste Mode       | ' .. apply_text_colour(state.HasteMode.current, colourHaste) .. '\n'
+    output = output .. '(Win  + D)   | Engaged Mode     | ' .. apply_text_colour(state.EngagedMode.current, element_colour_map[text_colour_map[state.EngagedMode.current]]) .. '\n'
+    output = output .. '(Ctrl + F9)  | Idle Mode        | ' .. apply_text_colour(state.IdleMode.current, colourIdle) .. '\n'
+    output = output .. '(Ctrl + F10) | Offense Mode     | ' .. apply_text_colour(state.OffenseMode.current, colourOffense) .. '\n'
+    output = output .. '(Ctrl + F11) | Weaponskill Mode | ' .. apply_text_colour(state.WeaponskillMode.current, colourWeaponskill) .. '\n'
+    output = output .. '(Ctrl + F12) | Movement Mode    | ' .. apply_text_colour(state.MovementMode.current, colourMovement) .. '\n'
+    output = output .. '\n'
+    output = output .. '(Win + Q/E)  | Quick Draw Shot  | ' .. generate_qd_text(state.QdElement.current) .. '\n'
+    output = output .. '(`): QDraw    (1): Light Shot    (2) Dark Shot\n'
+
+    return output
+end
+
+function get_ui_config()
+    return {
+        pos = {
+            x = 1725,
+            y = 1086
+        },
+        padding = 8,
+        text = {
+            font = 'Lucida Console',    --  Mono-spaced font looks much nicer
+            size = 10,
+            stroke = {
+                width = 2,
+                alpha = 255
+            },
+            Fonts = {
+                'Lucida Console',
+                -- 'sans-serif'
+            },
+        },
+        bg = {
+            alpha = 75     --  Gives a nice transparency level for the background
+        },
+        flags = {}
+    }
 end
 
 
@@ -133,11 +289,48 @@ end
 -- Set eventArgs.useMidcastGear to true if we want midcast gear equipped on precast.
 function job_precast(spell, action, spellMap, eventArgs)
     if spell.action_type == 'Ranged Attack' or spell.type == 'WeaponSkill' or spell.type == 'CorsairShot' then
-        if state.QdElement:contains(spell.english) then
-            equip(sets.precast.CorsairShot[state.QdMode.current])
+        local precastSet = {}
+        local custom_logic_used = false
+
+        if spell.type == 'CorsairShot' then
+            if spell.english == 'Light Shot' or spell.english == 'Dark Shot' then
+                --  No damage: magic accuracy only.  Do not add an obi, it replaces the accuracy waist.
+                precastSet = set_combine(precastSet, sets.precast.CorsairShot[ACCURACY])
+            else
+                --  Elemental shots deal damage: magic attack
+                precastSet = set_combine(precastSet, sets.precast.CorsairShot[ATTACK])
+
+                --  Weather check
+                if spell.element == world.weather_element or spell.element == world.day_element then
+                    precastSet = set_combine(precastSet, gear.ObiAll)
+                end
+            end
+            custom_logic_used = true
+
+        elseif spell.type == 'WeaponSkill' and sets.precast.WS[spell.english] then
+            precastSet = sets.precast.WS[spell.english]
+
+            --  Weather check
+            if spell.element and (spell.element == world.weather_element or spell.element == world.day_element) then
+                if gear.Obi['All'] then
+                    precastSet = set_combine(precastSet, gear.Obi['All'])
+                elseif gear.Obi[spell.element] then
+                    precastSet = set_combine(precastSet, gear.Obi[spell.element])
+                end
+            end
+            custom_logic_used = true
+
         end
+
+        if custom_logic_used then
+            equip(precastSet)
+        end
+
         -- Check that proper ammo is available if we're using ranged attacks or similar.
         do_bullet_checks(spell, spellMap, eventArgs)
+        if custom_logic_used then
+            eventArgs.handled = true
+        end
 
     elseif spell.action_type == 'Magic' and buffactive['Silence'] then
         cancel_spell()
@@ -148,20 +341,6 @@ function job_precast(spell, action, spellMap, eventArgs)
         if sets.precast.FoldDoubleBust then
             equip(sets.precast.FoldDoubleBust)
             eventArgs.handled = true
-        end
-    end
-end
-
-
-function job_post_precast(spell, action, spellMap, eventArgs)
-    -- Equip obi if weather/day matches for WS/Quick Draw.
-    if spell.type == 'WeaponSkill' or spell.type == 'CorsairShot' then
-        if spell.english == 'Leaden Salute' and (world.weather_element == 'Dark' or world.day_element == 'Dark') then
-            equip(sets.DarkObi)
-        elseif spell.english == 'Wildfire' and (world.weather_element == 'Fire' or world.day_element == 'Fire') then
-            equip(sets.FireObi)
-        -- elseif spell.type == 'CorsairShot' and (spell.element == world.weather_element or spell.element == world.day_element) then
-        --     equip(sets.Obi)
         end
     end
 end
@@ -204,11 +383,23 @@ end
 
 
 function job_buff_change(buff,gain)
-    -- If we gain or lose any haste buffs, adjust which gear set we target.
     if S{'haste', 'march', 'mighty guard', 'embrava', 'haste samba', 'geo-haste', 'indi-haste'}:contains(buff:lower()) then
+    -- If we gain or lose any haste buffs, adjust which gear set we target.
+        local old_haste_status = hasteStatus
         determine_haste_group()
-        if not midaction() then
+
+        --  Change gear only if the haste group changed.  A haste buff that does not change the group
+        --  does not cause a gear swap.
+        if hasteStatus ~= old_haste_status and player.status == 'Engaged' and not midaction() then
             handle_equipping_gear(player.status)
+        end
+        reset_ui()
+    elseif movement_activation:contains(buff:lower()) then
+        --  If we gain or lose sneak or invisible, equip/unequip movement set
+        if gain then
+            equip(sets.movement)
+        else
+            equip(customize_idle_set())
         end
     end
 end
@@ -241,10 +432,43 @@ function customize_idle_set(idleSet)
 end
 
 
+function customize_melee_set(meleeSet)
+    --  Player files can put haste sets in the opposite order: sets.engaged[haste group][OffenseMode].
+    --  Mote-Include only finds sets.engaged[OffenseMode][haste group], so also look for the other order.
+    if state.OffenseMode.current ~= NORMAL and hasteStatus ~= '' and sets.engaged[hasteStatus]
+        and sets.engaged[hasteStatus][state.OffenseMode.current] then
+        meleeSet = sets.engaged[hasteStatus][state.OffenseMode.current]
+    end
+
+    --  Engaged Mode (Win + D): Ranged uses the ranged engaged set
+    if state.EngagedMode.current == RANGED and sets.engaged[RANGED] then
+        meleeSet = sets.engaged[RANGED]
+    end
+
+    --  Never change weapons from an engaged set.  A weapon change resets TP.
+    --  Weapons are changed only by weapon sets or by hand.
+    meleeSet = set_combine(meleeSet, {})
+    meleeSet.main  = nil
+    meleeSet.sub   = nil
+    meleeSet.range = nil
+    meleeSet.ranged = nil
+
+    return meleeSet
+end
+
+
 -- Called by the 'update' self-command, for common needs.
 -- Set eventArgs.handled to true if we don't want automatic equipping of gear.
 function job_update(cmdParams, eventArgs)
     determine_haste_group()
+end
+
+
+--  ----------------------------------------------------------------------------------------------------
+--  Checks before equipping new gear
+--  ----------------------------------------------------------------------------------------------------
+function job_handle_equipping_gear(playerStatus, eventArgs)
+    reset_ui()
 end
 
 
@@ -277,20 +501,21 @@ end
 --[[
     The min and max values here seem to be static, and it is useful to use the distance add-on
     while on COR and your sweet-spot will be when the colours are blue
-    Code tacken from DistancePlus by Sammeh
+    Code inspired by the work done in DistancePlus by Sammeh
 ]]
 function is_in_ts_sweet_spot(target_distance, target_model_size)
-    local t = windower.ffxi.get_mob_by_target('t')
-    local s = windower.ffxi.get_mob_by_target('me')
+    -- local t = windower.ffxi.get_mob_by_target('t')
+    -- local s = windower.ffxi.get_mob_by_target('me')
 
-    local trueshotmin = s.model_size + t.model_size + 3.0209
-    local trueshotmax = s.model_size + t.model_size + 4.3189
-    if t.model_size > 1.6 then
-        trueshotmax = trueshotmax + 0.1
-        trueshotmin = trueshotmin + 0.1
-    end
+    -- local trueshotmin = s.model_size + t.model_size + 3.0209
+    -- local trueshotmax = s.model_size + t.model_size + 4.3189
+    -- if t.model_size > 1.6 then
+    --     trueshotmax = trueshotmax + 0.1
+    --     trueshotmin = trueshotmin + 0.1
+    -- end
 
-    return (t.distance:sqrt() <= trueshotmax and t.distance:sqrt() >= trueshotmin)
+    -- return (t.distance:sqrt() <= trueshotmax and t.distance:sqrt() >= trueshotmin)
+    return false
 end
 
 
@@ -312,45 +537,54 @@ function determine_haste_group()
     local mighty_guard = 604
 
     classes.CustomMeleeGroups:clear()
+    hasteStatus = ''    --  Clear the old group.  It stays empty if no haste buff matches below.
 
     if state.HasteMode.value == 'Haste II' then
-        if(((buffactive[33] or buffactive[580] or buffactive.embrava) and (buffactive.march or buffactive[604])) or
-            (buffactive[33] and (buffactive[580] or buffactive.embrava)) or
-            (buffactive.march == 2 and buffactive[604])) then
+        if(((buffactive[haste] or buffactive[geo_haste] or buffactive.embrava) and (buffactive.march or buffactive[mighty_guard])) or
+            (buffactive[haste] and (buffactive[geo_haste] or buffactive.embrava)) or
+            (buffactive.march == 2 and buffactive[mighty_guard])) then
             --add_to_chat(215, '---------- <<<< | Magic Haste Level: 43% | >>>> ----------')
             classes.CustomMeleeGroups:append('MaxHaste')
-        elseif ((buffactive[33] or buffactive.march == 2 or buffactive[580]) and buffactive['haste samba']) then
+            hasteStatus = 'MaxHaste'
+        elseif ((buffactive[haste] or buffactive.march == 2 or buffactive[geo_haste]) and buffactive['haste samba']) then
             --add_to_chat(004, '---------- <<<< | Magic Haste Level: 35% | >>>> ----------')
             classes.CustomMeleeGroups:append('HighHaste')
-        elseif ((buffactive[580] or buffactive[33] or buffactive.march == 2) or
-            (buffactive.march == 1 and buffactive[604])) then
+            hasteStatus = 'HighHaste'
+        elseif ((buffactive[geo_haste] or buffactive[haste] or buffactive.march == 2) or
+            (buffactive.march == 1 and buffactive[mighty_guard])) then
             --add_to_chat(008, '---------- <<<< | Magic Haste Level: 30% | >>>> ----------')
             classes.CustomMeleeGroups:append('MidHaste')
-        elseif (buffactive.march == 1 or buffactive[604]) then
+            hasteStatus = 'MidHaste'
+        elseif (buffactive.march == 1 or buffactive[mighty_guard]) then
             --add_to_chat(007, '---------- <<<< | Magic Haste Level: 15% | >>>> ----------')
             classes.CustomMeleeGroups:append('LowHaste')
+            hasteStatus = 'LowHaste'
         end
     else
-        if (buffactive[580] and ( buffactive.march or buffactive[33] or buffactive.embrava or buffactive[604]) ) or
-            (buffactive.embrava and (buffactive.march or buffactive[33] or buffactive[604])) or
-            (buffactive.march == 2 and (buffactive[33] or buffactive[604])) or
-            (buffactive[33] and buffactive[604] and buffactive.march ) then
+        if (buffactive[geo_haste] and ( buffactive.march or buffactive[haste] or buffactive.embrava or buffactive[mighty_guard]) ) or
+            (buffactive.embrava and (buffactive.march or buffactive[haste] or buffactive[mighty_guard])) or
+            (buffactive.march == 2 and (buffactive[haste] or buffactive[mighty_guard])) or
+            (buffactive[haste] and buffactive[mighty_guard] and buffactive.march ) then
             --add_to_chat(215, '---------- <<<< | Magic Haste Level: 43% | >>>> ----------')
             classes.CustomMeleeGroups:append('MaxHaste')
-        elseif ((buffactive[604] or buffactive[33]) and buffactive['haste samba'] and buffactive.march == 1) or
+            hasteStatus = 'MaxHaste'
+        elseif ((buffactive[mighty_guard] or buffactive[haste]) and buffactive['haste samba'] and buffactive.march == 1) or
             (buffactive.march == 2 and buffactive['haste samba']) or
-            (buffactive[580] and buffactive['haste samba'] ) then
+            (buffactive[geo_haste] and buffactive['haste samba']) then
             --add_to_chat(004, '---------- <<<< | Magic Haste Level: 35% | >>>> ----------')
             classes.CustomMeleeGroups:append('HighHaste')
-        elseif (buffactive.march == 2 ) or
-            ((buffactive[33] or buffactive[604]) and buffactive.march == 1 ) or  -- MG or haste + 1 march
-            (buffactive[580] ) or  -- geo haste
-            (buffactive[33] and buffactive[604]) then
+            hasteStatus = 'HighHaste'
+        elseif (buffactive.march == 2) or
+            ((buffactive[haste] or buffactive[mighty_guard]) and buffactive.march == 1 ) or  -- MG or haste + 1 march
+            (buffactive[geo_haste]) or  -- geo haste
+            (buffactive[haste] and buffactive[mighty_guard]) then
             --add_to_chat(008, '---------- <<<< | Magic Haste Level: 30% | >>>> ----------')
             classes.CustomMeleeGroups:append('MidHaste')
-        elseif buffactive[33] or buffactive[604] or buffactive.march == 1 then
+            hasteStatus = 'MidHaste'
+        elseif buffactive[haste] or buffactive[mighty_guard] or buffactive.march == 1 then
             --add_to_chat(007, '---------- <<<< | Magic Haste Level: 15% | >>>> ----------')
             classes.CustomMeleeGroups:append('LowHaste')
+            hasteStatus = 'LowHaste'
         end
     end
 end
@@ -410,14 +644,14 @@ function do_bullet_checks(spell, spellMap, eventArgs)
     if spell.type == 'WeaponSkill' then
         if spell.skill == "Marksmanship" then
             if spell.element == 'None' then
-                -- physical weaponskills
+                --  Physical weaponskills
                 bullet_name = gear.WSbullet
             else
-                -- magical weaponskills
+                --  Magical weaponskills
                 bullet_name = gear.MAbullet
             end
         else
-            -- Ignore non-ranged weaponskills
+            --  Ignore non-ranged weaponskills
             return
         end
     elseif spell.type == 'CorsairShot' then
@@ -475,13 +709,8 @@ end
 
 -- Select default macro book on initial load or subjob change.
 function select_default_macro_book()
-    -- if player.sub_job == 'DNC' then
-        -- set_macro_page(2, 7)
-        -- send_command('wait 2; input /lockstyleset 100')
-    -- else
-        set_macro_page(1, 2)
-        send_command('wait 2; input /lockstyleset 003')
-    -- end
+    set_macro_page(1, 2)
+    send_command('wait 2; input /lockstyleset 003')
 end
 
 
@@ -497,6 +726,75 @@ function handle_sneak_invis_assignments()
         send_command('bind ^. input /item "Prism Powder" <me>')
     end
 end
+
+
+--[[
+-- Example function to rebuild and re-equip your melee set
+function refresh_melee_gear()
+    if player.status ~= 'Engaged' then return end
+
+    -- Get base engaged set (depends on OffenseMode and other state vars)
+    local meleeSet = get_current_melee_set()
+
+    -- Pass it through user customization
+    meleeSet = customize_melee_set(meleeSet)
+
+    -- Equip the resulting gear
+    equip(meleeSet)
+end
+
+
+function get_current_melee_set()
+    local meleeSet = sets.engaged
+
+    if meleeSet[state.OffenseMode.current] then
+        meleeSet = meleeSet[state.OffenseMode.current]
+    end
+
+    -- If you use haste groups or other custom groupings like:
+    -- sets.engaged['Acc']['HighHaste']
+    if classes and classes.CustomMeleeGroups then
+        for _, group in ipairs(classes.CustomMeleeGroups) do
+            if meleeSet[group] then
+                meleeSet = meleeSet[group]
+            end
+        end
+    end
+
+    return meleeSet
+end
+
+
+local last_distance = nil
+local threshold = 0.1       -- Change sensitivity (in yalms)
+local last_check_time = 0   -- For 1-second timer
+
+windower.register_event('prerender', function()
+    local current_time = os.clock()
+    if current_time - last_check_time < 1 then
+        return -- Skip until 1 second has passed
+    end
+    last_check_time = current_time
+
+    local player = windower.ffxi.get_player()
+    if not player or player.status ~= 1 then  -- 1 = Engaged
+        last_distance = nil
+        return
+    end
+
+    local target = windower.ffxi.get_mob_by_target('t')
+    if target and target.distance then
+        local current_distance = math.sqrt(target.distance)
+        if not last_distance or math.abs(current_distance - last_distance) > threshold then
+            last_distance = current_distance
+            -- 👉 Insert your custom logic here:
+            -- e.g., call a function, trigger behavior, etc.
+        end
+    else
+        last_distance = nil
+    end
+end)
+]]
 
 
 windower.register_event(
