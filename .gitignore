@@ -6,10 +6,11 @@
 /From-Others
 exports
 .claude
+CLAUDE.md
+*.ods
 
-Neitzsche*
-Sociopatra*
-Tupadre*
+Johnknox*
+Pneuma*
 
 /Reference Material/
 /Progress Tracking/Varrout*
@@ -18,3 +19,4 @@ Tupadre*
 /Backup
 /docs
 /friend-luas
+/scratch
