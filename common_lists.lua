@@ -168,10 +168,6 @@ equip_lock_ammo_pouches = S{
 }
 
 sets.Capacity = {}
-sets.Capacity['Varrout'] = { back = { name     = "Mecisto. Mantle",
-                                      augments = {'Cap. Point+31%','INT+2','Attack+3','DEF+8',}},}
-sets.Capacity['Manhoso'] = { back = { name     = "Mecisto. Manle",
-                                      augments = {}},}
 
 -------------------------------------------------------------------------------------------------------------------
 --  Job Sets for Subjobs
