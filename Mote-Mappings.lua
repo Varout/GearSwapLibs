@@ -213,7 +213,7 @@ spell_maps = {
     --  Healing Magic
     ['Cure'] = 'Cure', ['Cure II'] = 'Cure', ['Cure III'] = 'Cure', ['Cure IV'] = 'Cure', ['Cure V'] = 'Cure', ['Cure VI'] = 'Cure',
     ['Full Cure'] = 'Cure',
-    ['Cura'] = 'Curaga', ['Cura II'] = 'Curaga', ['Cura III'] = 'Curaga',
+    ['Cura'] = 'Cura', ['Cura II'] = 'Cura', ['Cura III'] = 'Cura',
     ['Curaga'] = 'Curaga', ['Curaga II'] = 'Curaga', ['Curaga III'] = 'Curaga', ['Curaga IV'] = 'Curaga', ['Curaga V'] = 'Curaga',
     ['Raise'] = 'Raise', ['Raise II'] = 'Raise', ['Raise III'] = 'Raise', ['Arise'] = 'Raise',
     --  Status Removal doesn't include Esuna or Sacrifice, since they work differently than the rest
