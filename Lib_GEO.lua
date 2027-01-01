@@ -78,7 +78,7 @@ function job_setup()
     }
 
     no_swap_gear = S{"Warp Ring", "Dim. Ring (Dem)", "Dim. Ring (Holla)", "Dim. Ring (Mea)",
-              "Trizek Ring", "Echad Ring", "Facility Ring", "Capacity Ring"}
+                        "Trizek Ring", "Echad Ring", "Facility Ring", "Capacity Ring"}
 
     lockstyleset = 1
 end
@@ -103,15 +103,20 @@ function user_setup()
         LorgMor = true
     end
 
-    state.ScreenRes  = M{['description'] = 'UI Screen Resolution'}
+    NORMAL = 'Normal'
+    AMINON = 'Aminon'
+    LOCKED = 'Locked'
+    state.ScreenRes  = M{['description'] = 'UI Screen Resolution', '2460', '1820', '1366', 'off'}
+    state.WeaponMode  = M{['description'] = 'Weapon Mode', NORMAL, LOCKED, AMINON}
     state.WeaponLock = M(false, 'Weapon Lock')
     state.MagicBurst = M(false, 'Magic Burst')
     state.ZoomMode   = M(false, 'Movement Speed')
 
     state.OffenseMode:options('Normal', 'Acc')
     state.CastingMode:options('Normal', 'Seidr', 'Resistant')
-    state.IdleMode:options('Normal', 'MagicEva')
-    state.ScreenRes:options('2460', '1820', '1366', 'off')
+    state.IdleMode:options('Normal', 'MagicEva', AMINON)
+    -- state.ScreenRes:options('2460', '1820', '1366', 'off')
+    -- state.ScreenRes:set('1820')
     if pocketMode then
         state.ScreenRes:set('off')
     end
@@ -122,6 +127,8 @@ function user_setup()
     --Keybinds (! = ALT / @ = WIN / ^ = CTRL)
     send_command('bind ^` input /ja "Full Circle" <me>')
     send_command('bind ^b input /ja "Blaze of Glory" <me>')
+    send_command('bind ^n input /ja "Ecliptic Attrition" <me>')
+
     send_command('bind ^a input /ja "Ecliptic Attrition" <me>')
     send_command('bind ^d input /ja "Dematerialize" <me>')
     send_command('bind ^c input /ja "Life Cycle" <me>')
@@ -132,7 +139,7 @@ function user_setup()
     send_command('bind !p input /ja "Entrust" <me>')
     --send_command('bind ^, input /ma Sneak <stpc>')
     --send_command('bind ^. input /ma Invisible <stpc>')
-    send_command('bind @w gs c toggle WeaponLock')
+    send_command('bind @w gs c cycle WeaponMode')
     send_command('bind @c gs c toggle ZoomMode')
     send_command('bind @x gs c cycle IdleMode')
 
@@ -162,7 +169,7 @@ function user_setup()
         --  Location lines up with the right hand side of the text boxes
         ['1820'] = {
             x = 1030,
-            y = 608
+            y = 595
         },
         --  FFXI Resolution: 1366 x 736 (Small Laptop)
         --  Location lines up with the right hand side of the text boxes
@@ -191,6 +198,7 @@ end
 function user_unload()
     send_command('unbind ^`')
     send_command('unbind ^b')
+    send_command('unbind ^n')
     send_command('unbind ^a')
     send_command('unbind ^d')
     send_command('unbind ^c')
@@ -244,17 +252,20 @@ function get_ui_text()
 
     output = output .. '           ' .. player.name ..': GEOMANCER\n\n'
     --  Mode states
-    output = output .. '(Win  + C)       | Zoom Mode | \\cs(0,255,128)' .. capitaliseLeadingLetter(state.ZoomMode.current) .. '\\cr\n'
-    output = output .. '(Win  + X)       | Idle Mode | \\cs(0,255,128)' .. capitaliseLeadingLetter(state.IdleMode.current) .. '\\cr\n'
-    output = output .. '(Ctrl + INS/DEL) | Element   | \\cs' .. element_colours[state.Element.current] .. 'O \\cr' .. capitaliseLeadingLetter(state.Element.current) ..'\n'
+    output = output .. '(Win  + C) | Zoom Mode   | \\cs(0,255,128)' .. capitaliseLeadingLetter(state.ZoomMode.current) .. '\\cr\n'
+    output = output .. '(Win  + X) | Idle Mode   | \\cs(0,255,128)' .. capitaliseLeadingLetter(state.IdleMode.current) .. '\\cr\n'
+    -- output = output .. '(Win  + W) | Weapon Lock | \\cs(0,255,128)' .. capitaliseLeadingLetter(state.WeaponLock.current) .. '\\cr\n'
+    output = output .. '(Win  + W) | Weapon Lock | \\cs(0,255,128)' .. capitaliseLeadingLetter(state.WeaponMode.current) .. '\\cr\n'
+    -- output = output .. '(Ctrl + INS/DEL) | Element     | \\cs' .. element_colours[state.Element.current] .. 'O \\cr' .. capitaliseLeadingLetter(state.Element.current) ..'\n'
     --  Shortcut information
     output = output .. '\nShortcuts                                 \n'  --  Stupid long to keep the box from changing size
-    output = output .. '(Ctrl + A) | Ecliptic Attrition (Pot. 25%)\n'
-    output = output .. '(Ctrl + B) | Blaze of Glory     (Pot. 50%)\n'
-    output = output .. '(Ctrl + C) | Life Cycle    (Pet: HP)\n'
-    output = output .. '(Ctrl + D) | Dematerialize (Pet: 0% dt)\n'
-    output = output .. '(Ctrl + `) | Full Circle   (Pet: Dismiss)\n'
-    output = output .. '(Alt  + P) | Entrust (Indi -> Party)\n'
+    -- output = output .. '(Ctrl + A) | Ecliptic Attrition (Pot. 25%)\n'
+    output = output .. '(Ctrl + B) | Blaze of Glory (Pot: 50%)\n'
+    output = output .. '(Ctrl + N) | Ecliptic Attn  (Pot: 25%)\n'
+    output = output .. '(Ctrl + C) | Life Cycle     (Pet: HP)\n'
+    -- output = output .. '(Ctrl + D) | Dematerialize (Pet: 0% dt)\n'
+    output = output .. '(Ctrl + `) | Full Circle    (Pet: Dismiss)\n'
+    output = output .. '(Alt  + P) | Entrust (Indi -> Party)'
 
     return output
 end
@@ -300,6 +311,10 @@ function job_pretarget(spell, spellMap, eventArgs)
 end
 
 function job_precast(spell, action, spellMap, eventArgs)
+    if (spell.english:startswith('Geo') or spell.english:startswith('Indi')) and state.WeaponMode.current == AMINON then
+        melee_equip_unlock()
+    end
+
     if spell.name:startswith('Aspir') then
         refine_various_spells(spell, action, spellMap, eventArgs)
     elseif state.Auto.value == true then
@@ -316,7 +331,9 @@ function job_post_precast(spell, action, spellMap, eventArgs)
 end
 
 function job_post_midcast(spell, action, spellMap, eventArgs)
-    if spell.skill == 'Elemental Magic' then
+    if sets.midcast[spell] then
+        equip(sets.midcast[spell])
+    elseif spell.skill == 'Elemental Magic' then
         if state.MagicBurst.value then
             equip(sets.magic_burst)
             if spell.english == "Impact" then
@@ -339,15 +356,15 @@ function job_post_midcast(spell, action, spellMap, eventArgs)
             equip(sets.EntrustDuration)
             entrust = 1
         elseif newLuopan == 0 and spell.english:startswith('Geo-') then
-            equip(sets.PetHP)
-            disable('head')
+            -- equip(sets.PetHP)
+            -- disable('head')
         end
     end
 end
 
 function job_aftercast(spell, action, spellMap, eventArgs)
     if not spell.interrupted then
-        --[[if spell.english:startswith('Geo') then
+        if spell.english:startswith('Geo') then
             geo_timer = spell.english
             send_command('@timers c "'..geo_timer..'" 600 down spells/00136.png')
         elseif spell.english:startswith('Indi') then
@@ -360,7 +377,8 @@ function job_aftercast(spell, action, spellMap, eventArgs)
                 indi_timer = spell.english
                 send_command('@timers c "'..indi_timer..'" '..indi_duration..' down spells/00136.png')
             end
-        end ]]
+        end
+
         if spell.english == "Sleep II" then
             send_command('@timers c "Sleep II ['..spell.target.name..']" 90 down spells/00259.png')
         elseif spell.english == "Sleep" or spell.english == "Sleepga" then -- Sleep & Sleepga Countdown --
@@ -368,6 +386,11 @@ function job_aftercast(spell, action, spellMap, eventArgs)
         elseif spell.english:startswith('Geo-') or spell.english == "Life Cycle" then
             newLuopan = 1
         end
+    end
+
+    if (spell.english:startswith('Geo') or spell.english:startswith('Indi')) and state.WeaponMode.current == AMINON then
+        equip(sets.weapons['Lorg Mor'])
+        melee_equip_lock()
     end
 end
 
@@ -390,16 +413,16 @@ function job_buff_change(buff, gain)
             handle_equipping_gear(player.status)
         end
     elseif buff == "sleep" and LorgMor then  --  The string 'sleep' needs to be completely in lower case
-        if gain then
-            equip(sets.slept)
-            melee_equip_lock()
-            if buffactive["Stoneskin"] then
-                windower.ffxi.cancel_buff(37)  --  Cancels stoneskin
-            end
-        else
-            melee_equip_unlock()
-            -- equip(customize_idle_set())
-        end
+        -- if gain then
+        --     equip(sets.slept)
+        --     melee_equip_lock()
+        --     if buffactive["Stoneskin"] then
+        --         windower.ffxi.cancel_buff(37)  --  Cancels stoneskin
+        --     end
+        -- else
+        --     melee_equip_unlock()
+        --     -- equip(customize_idle_set())
+        -- end
     elseif (buff == "Sneak" or buff == "Invisible") then
         if gain then
             equip(sets.movement)
@@ -413,10 +436,14 @@ end
 
 -- Handle notifications of general user state change.
 function job_state_change(stateField, newValue, oldValue)
-    if state.WeaponLock.value == true then
-        equip(sets.main_weapons)
+    if state.WeaponLock.value == true  or state.WeaponMode.current == LOCKED or state.WeaponMode.current == AMINON then
+        if state.WeaponMode.current == AMINON then
+            equip(sets.weapons['Lorg Mor'])
+        else
+            equip(sets.weapons['Idris'])
+        end
         disable('main','sub')
-    else
+    elseif state.WeaponMode.current == NORMAL then
         enable('main','sub')
     end
 end
@@ -479,42 +506,44 @@ function customize_idle_set(idleSet)
             enable('head')
             newLuopan = 0
         end
-    else
-        idleSet = sets.idle[state.IdleMode.current]
+    -- else
+        -- idleSet = sets.idle[state.IdleMode.current]
     end
 
     if state.Auto_Kite.value == true then
        idleSet = set_combine(idleSet, sets.Kiting)
     end
 
-    if not pet.isvalid then
-        if player.mpp <= 75 then
-            idleSet = set_combine(idleSet, sets.latentRefresh75)
-        end
+    idleSet = set_combine(idleSet, sets.idle[state.IdleMode.current])
 
-        if player.mpp < 50 then
-            idleSet = set_combine(idleSet, sets.latentRefresh50)
-        end
+    -- if not pet.isvalid then
+    -- if player.mpp <= 75 then
+    --     idleSet = set_combine(idleSet, sets.latentRefresh75)
+    -- end
 
-        --  If in an assault or salvage zone, equip refresh ring
-        if zones_toau_ring:contains(world.area) then
-            idleSet = set_combine(idleSet, sets.ToAU)
-        end
-
-        --  If in town
-        if areas.Cities:contains(world.area) then
-            idleSet = set_combine(idleSet, sets.town)
-        end
-
-        --  If in an Adoulin zone, equip body piece if available
-        if zones_adoulin_body:contains(world.area) then
-            idleSet = set_combine(idleSet, sets.Adoulin)
-        end
-
-        if buffactive["Sneak"] or buffactive["Invisible"] then
-            idleSet = set_combine(idleSet, sets.movement)
-        end
+    if player.mpp < 50 then
+        idleSet = set_combine(idleSet, sets.latentRefresh50)
     end
+
+    --  If in an assault or salvage zone, equip refresh ring
+    if zones_toau_ring:contains(world.area) then
+        idleSet = set_combine(idleSet, sets.ToAU)
+    end
+
+    --  If in town
+    if areas.Cities:contains(world.area) then
+        idleSet = set_combine(idleSet, sets.town)
+    end
+
+    --  If in an Adoulin zone, equip body piece if available
+    if zones_adoulin_body:contains(world.area) then
+        idleSet = set_combine(idleSet, sets.Adoulin)
+    end
+
+    if buffactive["Sneak"] or buffactive["Invisible"] or state.ZoomMode.current then
+        idleSet = set_combine(idleSet, sets.movement)
+    end
+    -- end
 
     return idleSet
 end

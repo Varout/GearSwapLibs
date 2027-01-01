@@ -50,7 +50,7 @@ function user_setup()
 
     --  Default states for automatic gear selection, needs to be defined for Mote-Include to run autonomously
     state.CastingMode:options('Normal', 'MagicBurst')
-    state.IdleMode:options('Refresh', 'Hybrid', 'HybridMagEva', 'MagicEvasion')
+    --  IdleMode options come from sets.idle, see repopulate_gear_sets() in the player file
     state.ScreenRes:options('2460', '1820', '1366', 'off')
     if pocketMode then
         state.ScreenRes:set('off')
@@ -240,8 +240,19 @@ function job_post_midcast(spell, action, spellMap, eventArgs)
         --  Healing Magic  --
         ---------------------
         if (spells_cure:contains(spellMap)) then
-            if elementMatch then
-                midcastSet = sets.midcast.CurePotency
+            local cureWeatherSet = sets.midcast.CurePotency
+
+            if buffactive["Rapture"] and sets.midcast.Rapture then
+                midcastSet = sets.midcast.Rapture
+                --  Only take the day/weather pieces, to keep the Rapture gear on
+                if elementMatch and cureWeatherSet then
+                    midcastSet = set_combine(midcastSet, {
+                        waist = cureWeatherSet.waist,
+                        back  = cureWeatherSet.back,
+                    })
+                end
+            elseif elementMatch and cureWeatherSet then
+                midcastSet = cureWeatherSet
             else
                 midcastSet = sets.midcast.Cure
             end
@@ -276,11 +287,17 @@ function job_post_midcast(spell, action, spellMap, eventArgs)
         elseif (sets.midcast[spellMap]) then
             midcastSet = sets.midcast[spellMap]
         else
-            midcastSet = sets.midcast["Enhancing Magic"]
+            --  Haste, Storms, Sneak, Invisible, etc. only gain from duration
+            midcastSet = sets.midcast["Duration"] or sets.midcast["Enhancing Magic"]
         end
 
         if (spellMap == "Refresh" and spell.target.name == player.name) then
             midcastSet = set_combine(midcastSet, sets.RefreshSelfDuration)
+        end
+
+        --  Perpetuance only affects White Magic
+        if buffactive["Perpetuance"] and spell.type == "WhiteMagic" and sets.PerpetuanceImmanence then
+            midcastSet = set_combine(midcastSet, sets.PerpetuanceImmanence)
         end
 
     elseif (spell.skill == "Enfeebling Magic") then
@@ -305,12 +322,16 @@ function job_post_midcast(spell, action, spellMap, eventArgs)
         end
 
         --  If there is a weather or day match
-        if (elementMatch) then
+        --  Helices always get the day/weather bonus, so they do not need the obi
+        if (elementMatch and spellMap ~= "Helix") then
             midcastSet = set_combine(midcastSet, sets.midcast.Potency)
         end
 
-        --  If Casting Moade is Magic Burst
-        if (state.CastingMode.current == "MagicBurst") then
+        --  Magic Burst and Klimaform gear would replace the Drain/Aspir potency gear
+        local isDrainAspir = spellMap == "Drain" or spellMap == "Aspir"
+
+        --  If Casting Mode is Magic Burst
+        if (state.CastingMode.current == "MagicBurst" and not isDrainAspir) then
             midcastSet = set_combine(midcastSet, sets.MagicBurst)
         end
 
@@ -320,7 +341,7 @@ function job_post_midcast(spell, action, spellMap, eventArgs)
         end
 
         --  If Klimaform is active
-        if (buffactive["Klimaform"]) then
+        if (buffactive["Klimaform"] and not isDrainAspir) then
             midcastSet = set_combine(midcastSet, sets.Klimaform)
         end
     end
@@ -370,8 +391,8 @@ function customize_idle_set()
     end
 
     --  Check if sublimation is active
-    if buffactive["Sublimation: Activated"] and state.IdleMode.current ~= "MagicEvasion" then
-        idleSet = set_combine(idleSet, sets.sublimation)
+    if buffactive["Sublimation: Activated"] then
+        idleSet = set_combine(idleSet, sets.sublimation[state.IdleMode.current] or sets.sublimation)
     end
 
     if buffactive["Sneak"] or buffactive["Invisible"] then
@@ -691,3 +712,44 @@ windower.register_event(
         end
     end
 )
+
+--  Helper function for sets.*Mode where a set might have many types
+--  e.g. Idle, Engaged, Cure, Elemental Magic
+function get_set_modes(set)
+    local modes = {}
+
+    for name, value in pairs(set) do
+        if type(value) == 'table' then
+            table.insert(modes, {
+                name = name,
+                order = value.order or 999
+            })
+        end
+    end
+
+    table.sort(modes, function(a, b)
+        return a.order < b.order
+    end)
+
+    local result = {}
+
+    for _, mode in ipairs(modes) do
+        table.insert(result, mode.name)
+    end
+
+    return result
+end
+
+function set_state_default_value(name_state, name_value)
+    if (state[name_state]) then
+        state[name_state]:set(name_value)
+    else
+        print('Unknow State: "' .. name_state .. '" or Value: "' .. name_value .. '"')
+    end
+end
+
+function set_modes_idle(idleSet)
+    state.IdleMode:options(
+        unpack(get_set_modes(idleSet))
+    )
+end
