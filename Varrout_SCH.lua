@@ -1,3 +1,17 @@
+--[[
+Varrout: Scholar
+
+Merits
+- Group 1
+    - Helix Magic Acc./Atk. 5/5
+    - Max Sublimation       5/5
+- Group 2
+    - Focalisation          5/5
+    - Enlightenment         5/5
+
+Job Points:     2100/2100
+Master Level:   50
+]]
 include('Mote-Globals.lua')
 include('Lib_SCH.lua')
 
@@ -21,11 +35,11 @@ function init_gear_sets()
 
     gear.EmpyreanHead  = "Arbatel Bonnet +3"
     gear.EmpyreanBody  = "Arbatel Gown +3"
-    gear.EmpyreanHands = "Arbatel Bracers +2"
+    gear.EmpyreanHands = "Arbatel Bracers +3"
     gear.EmpyreanLegs  = "Arbatel Pants +3"
-    gear.EmpyreanFeet  = "Arbatel Loavers +3"
+    gear.EmpyreanFeet  = "Arbatel Loafers +3"
 
-    gear.EmpyreanEarring = "Arbatel Earring +1"
+    gear.EmpyreanEarring = "Arbatel Earring +2"
     gear.DynamisNeck     = { name     = "Argute Stole",
                              augments = {'Path: A',}}
 
@@ -38,9 +52,8 @@ function init_gear_sets()
     gear.MPacasStaff    = { name     = "Mpaca's Staff",
                             augments = {'Path: A',}}
 
-    --  Moonshade Earring
-    gear.Moonshade = { name     = "Moonshade Earring",
-                       augments = {'MP+25','Latent effect: "Refresh"+1',}}
+    gear.Gada           = { name     = "Gada",
+                            augments = {'Enh. Mag. eff. dur. +6','VIT+4','Mag. Acc.+17',}}
 
     --  Ambuscade Capes
     gear.AmbuscadeCapeIdle = { name     = "Lugh's Cape",
@@ -48,10 +61,12 @@ function init_gear_sets()
     gear.AmbuscadeCapeMAB  = { name     = "Lugh's Cape",
                                augments = {'INT+20','Mag. Acc+20 /Mag. Dmg.+20','"Mag.Atk.Bns."+10',}}
 
-    gear.BookwormCape = "Bookworm Cape"
+    gear.BookwormCape = "Bookworm's Cape"
 
     gear.TelchineHead  = { name     = "Telchine Cap",
                            augments = {'Mag. Evasion+25','"Elemental Siphon"+35','Enh. Mag. eff. dur. +10',}}
+    gear.TelchineBody  = { name     = "Telchine Chas.",
+                           augments = {'"Elemental Siphon"+30','Enh. Mag. eff. dur. +10',}}
     gear.TelchineHands = { name     = "Telchine Gloves",
                            augments = {'Mag. Evasion+23','"Elemental Siphon"+35','Enh. Mag. eff. dur. +10',}}
     gear.TelchineLegs  = { name     = "Telchine Braconi",
@@ -84,18 +99,12 @@ function init_gear_sets()
         feet        = gear.ChironicFeetRefresh,
         neck        = "Warder's Charm +1",
         waist       = "Null Belt",
-        left_ear    = gear.Moonshade,
+        left_ear    = "Hearty Earring",
         right_ear   = "Etiolation Earring",
         left_ring   = "Gurebu's Ring",
         right_ring  = "Stikini Ring +1",
         back        = gear.AmbuscadeCapeIdle,
     }
-
-    sets.idle['Hybrid'] = set_combine(sets.idle['Refresh'], {
-        body=gear.EmpyreanBody,
-        hands={ name="Nyame Gauntlets", augments={'Path: B',}},
-        legs=gear.EmpyreanLegs,
-    })
 
     sets.idle['MagicEvasion'] = {
         main=gear.MPacasStaff,
@@ -108,21 +117,19 @@ function init_gear_sets()
         feet={ name="Nyame Sollerets", augments={'Path: B',}},
         neck="Warder's Charm +1",
         waist="Null Belt",
-        left_ear=gear.Moonshade,
+        left_ear="Hearty Earring",
         right_ear="Etiolation Earring",
         left_ring="Gurebu's Ring",
         right_ring="Shadow Ring",
         back=gear.AmbuscadeCapeIdle,
     }
 
-    sets.idle['HybridMagEva'] = sets.idle['MagicEvasion']
-
     sets.latentRefresh50 = {
         waist       = "Fucho-no-Obi",           --  Latent: Refresh +1 when MP < 50%
     }
 
     sets.latentRefresh75 = {
-        sub         = "Oneiros Grip",           --  Latent: Refresh +1 when MP <= 75%
+        -- sub         = "Oneiros Grip",           --  Latent: Refresh +1 when MP <= 75%
     }
 
     sets.movement = {
@@ -130,12 +137,17 @@ function init_gear_sets()
     }
 
     sets.sublimation = {
-        head        = gear.ArtefactHead,
+        head        = gear.ArtefactHead,      --  Sublimation +4
         body        = gear.RelicBody,
         waist       = "Embla Sash",
         right_ear   = "Savant's Earring",
         right_ring  = "Murky Ring",
     }
+
+    --  Replaces sets.sublimation when the idle mode has the same name
+    sets.sublimation['MagicEvasion'] = set_combine(sets.sublimation, {
+        head        = gear.EmpyreanHead,      --  DT -10%
+    })
 
     sets.ToAU = {
         right_ring  = "Balrahn's Ring"
@@ -150,7 +162,7 @@ function init_gear_sets()
         legs        = gear.ArtefactLegs,
         feet        = gear.ArtefactFeet,
         neck        = "Incanter's Torque",
-        left_ear    = "Moonshade Earring",
+        left_ear    = "Hearty Earring",
         right_ear   = gear.EmpyreanEarring,
         left_ring   = "Gurebu-Ogurebu's Ring",
         right_ring  = "Janniston Ring +1",
@@ -158,33 +170,16 @@ function init_gear_sets()
         waist       = "Hachirin-no-Obi",
     }
 
-    sets.resting = {
-        main        = "Boonwell Staff",
-        sub         = "Ariesian Grip",
-        ammo        = "Mana Ampulla",
-        head        = "Orvail Corona +1",
-        body        = "Chelona Blazer",
-        hands       = "Nares Cuffs",
-        legs        = "Nisse Slacks",
-        feet        = "Chelona Boots",
-        neck        = "Eidolon Pendant +1",
-        waist       = "Shinjutsu-no-Obi +1",
-        left_ear    = gear.Moonshade,
-        right_ear   = "Infused Earring",
-        left_ring   = "Gurebu-Ogurebu's Ring",
-        right_ring  = "Angha Ring",
-        back        = "Felicitas Cape",
-    }
-
     sets.slept = {
         main = gear.WeaponPrime,
-        sub = "Enki Staff",
+        sub = "Enki Strap",
     }
 
     --  ----------------------------------------------------------------------------------------------------
     --   Precast Sets
     --  ----------------------------------------------------------------------------------------------------
     sets.precast = {}
+    sets.precast.JA = {}
     --  FC +41% (40% cap), Grimoire spellcast time -23%, Spell interruption -25%
     sets.precast.FC = {
         main        = gear.MPacasStaff,
@@ -204,21 +199,8 @@ function init_gear_sets()
         back        = "Fi Follet Cape +1",
     }
 
-    sets.precast.FC.SixStepSc = set_combine(sets.precast.FC, {
-        main        = "Twinned Blade",
-        sub         = "Genmei Shield",
-        feet        = gear.RelicFeet,   --  Makes up for the 8% FC lost from other items
-        right_ear   = "Loquacious Earring",
-        back        = gear.AmbuscadeCapeIdle,
-    })
-
-    sets.precast["Healing Magic"] = set_combine(sets.precast.FC, {
-        main        = "Vadose Rod",
-        sub         = "Calmius",
-        back        = "Disperser's Cape",
-    })
-
-    sets.precast["Cure"] = set_combine(sets.precast.FC, {
+    --  Mote only reads spell precast sets from inside sets.precast.FC
+    sets.precast.FC["Cure"] = set_combine(sets.precast.FC, {
         main        = "Vadose Rod",
         sub         = "Sors Shield",
         head        = { name     = "Vanya Hood",
@@ -231,21 +213,17 @@ function init_gear_sets()
         back        = "Pahtli Cape",
     })
 
-    sets.precast["Curaga"] = sets.precast["Cure"]
+    sets.precast.FC["Curaga"] = sets.precast.FC["Cure"]
 
-    sets.precast["Enhancing Magic"] = set_combine(sets.precast.FC, {
+    sets.precast.FC["Enhancing Magic"] = set_combine(sets.precast.FC, {
         waist       = "Siegel Sash",
     })
 
-    sets.precast["Stoneskin"] = set_combine(sets.precast["Enhancing Magic"], {
+    sets.precast.FC["Stoneskin"] = set_combine(sets.precast.FC["Enhancing Magic"], {
         head        = "Umuthi Hat",
         hands       = "Carapacho Cuffs",
         legs        = "Doyen Pants",
     })
-
-    sets.precast["Enfeebling Magic"] = set_combine(sets.precast.FC, {})
-    sets.precast["Elemental Magic"]  = set_combine(sets.precast.FC, {})
-    sets.precast["Dark Magic"]       = set_combine(sets.precast.FC, {})
 
     sets.precast["Trust"] = {
         main        = gear.MPacasStaff,
@@ -262,14 +240,14 @@ function init_gear_sets()
     --  ----------------------------------------------------------------------------------------------------
     sets.midcast = {}
 
+    --  Day/weather match for nukes and Kaustra.  Lugh's Cape beats Twilight Cape here
     sets.midcast.Potency = {
-        back        = "Twilight Cape",
         waist       = "Hachirin-no-Obi",
     }
 
     sets.midcast["Enhancing Magic"] = {
-        main        = "Oranyan",
-        sub         = "Fulcio Grip",
+        main        = gear.Gada,
+        sub         = "Ammurapi Shield",
         ammo        = "Savant's Treatise",
         head        = "Befouled Crown",
         body        = gear.RelicBody,
@@ -287,9 +265,9 @@ function init_gear_sets()
     }
 
     sets.midcast["Duration"] = set_combine(sets.midcast["Enhancing Magic"], {
-        main        = "Oranyan",            --  +10% Duration
-        sub         = "Fulcio Grip",
-        head        = gear.TeclhineHead,    --  +10% Duration
+        main        = gear.Gada,            --  +6% Duration
+        sub         = "Ammurapi Shield",    --  +10% Duration
+        head        = gear.TelchineHead,    --  +10% Duration
         body        = gear.RelicBody,       --  +12% Duration
         hands       = gear.TelchineHands,   --  +10% Duration
         legs        = gear.TelchineLegs,    --  +10% Duration
@@ -297,8 +275,12 @@ function init_gear_sets()
     })
 
 
+    --  Potency comes from Enhancing Magic Skill, so these do not use the Duration set
+    sets.midcast["Phalanx"] = sets.midcast["Enhancing Magic"]
+    sets.midcast["Enspell"] = sets.midcast["Enhancing Magic"]
+
     sets.midcast["BarElement"] = set_combine(sets.midcast["Enhancing Magic"], {
-        head=gear.TeclhineHead,
+        head=gear.TelchineHead,
         body=gear.RelicBody,
         hands=gear.TelchineHands,
         legs="Shedir Seraweels",
@@ -312,9 +294,7 @@ function init_gear_sets()
         back="Fi Follet Cape +1",
     })
 
-    sets.midcast['BarAilment'] = set_combine(sets.midcast['BarElement'], {
-        neck        = "Sroda Necklace",                 --  Ailment Resistance Magic effect +20, Duration -50%
-    })
+    sets.midcast['BarAilment'] = sets.midcast['BarElement']
 
     sets.midcast["Stoneskin"] = set_combine(sets.midcast["Enhancing Magic"], {
         legs        = "Haven Hose",
@@ -326,8 +306,9 @@ function init_gear_sets()
     sets.midcast["Regen"] = set_combine(sets.midcast["Duration"], {
         main        = { name     = "Coeus",
                         augments = {'Mag. Acc.+50','"Mag.Atk.Bns."+10','"Fast Cast"+5',}},
-        sub         = "Fulcio Grip",
+        sub         = "Enki Strap",
         head        = gear.EmpyreanHead,
+        body        = gear.TelchineBody,    --  +10% Duration, Regen duration +12
         back        = gear.AmbuscadeCapeIdle
 
     })
@@ -337,9 +318,7 @@ function init_gear_sets()
                         augments = {'INT+12','Mag. Acc.+25','Enmity-6',}},
     })
 
-    sets.RefreshSelfDuration = {
-        feet = "Inspirited Boots",
-    }
+    sets.RefreshSelfDuration = {}
 
     sets.midcast["Aquaveil"] = set_combine(sets.midcast["Duration"], {
         main        = "Vadose Rod",
@@ -369,10 +348,10 @@ function init_gear_sets()
         legs        = gear.ArtefactLegs,
         feet        = { name     = "Vanya Clogs",
                         augments = {'Healing magic skill +20','"Cure" spellcasting time -7%','Magic dmg. taken -3',}},
-        neck        = "Colossus's Torque",
+        neck        = "Incanter's Torque",
         waist       = "Bishop's Sash",
         left_ear    = "Beatific Earring",
-        right_ear   = "Healing Earring",
+        right_ear   = "Meili Earring",
         left_ring   = "Sirona's Ring",
         right_ring  = "Haoma's Ring",
         back        = "Altruistic Cape",
@@ -381,10 +360,10 @@ function init_gear_sets()
     sets.midcast["StatusRemoval"] = sets.midcast["Healing Magic"]
 
     sets.midcast["Cursna"] = set_combine(sets.midcast["StatusRemoval"], {
-        feet        = "Gendewitha Galosches +1",
+        feet        = "Gende. Galosh. +1",
         neck        = "Debilis Medallion",
         left_ring   = "Haoma's Ring",
-        right_ring  = "Haoma's Ring",
+        right_ring  = "Menelaus's Ring",
         back        = "Oretan. Cape +1",
     })
 
@@ -409,8 +388,14 @@ function init_gear_sets()
         back        = "Altruistic Cape",
     }
 
+    --  Light day/weather match
+    sets.midcast.CurePotency = set_combine(sets.midcast.Cure, {
+        waist       = "Hachirin-no-Obi",
+        back        = "Twilight Cape",
+    })
+
     sets.midcast.Rapture = {
-        main        = "Daybreak",
+        main        = "Raetic Rod +1",
         sub         = "Ammurapi Shield",
         ammo        = "Quartz Tathlum +1",
         head        = gear.EmpyreanHead,
@@ -434,65 +419,87 @@ function init_gear_sets()
                         augments = {'Mag. Acc.+50','"Mag.Atk.Bns."+10','"Fast Cast"+5',}},
         sub         = "Enki Strap",
         ammo        = "Quartz Tathlum +1",
-        head        = "Jhakri Coronal +1",
+        head        = "Jhakri Coronal +2",
         body        = "Jhakri Robe +2",
         hands       = "Jhakri Cuffs +2",
         legs        = gear.EmpyreanLegs,
-        feet        = "Jhakri Pigaches +1",
+        feet        = "Jhakri Pigaches +2",
         neck        = "Erra Pendant",
-        waist       = "Casso Sash",
-        left_ear    = "Lifestorm Earring",
-        right_ear   = "Psystorm Earring",
+        waist       = "Obstinate Sash",
+        left_ear    = "Vor Earring",
+        right_ear   = "Malignance Earring",
         left_ring   = "Stikini Ring +1",
         right_ring  = "Kishar Ring",
         back        = "Aurist's Cape +1",
     }
 
     sets.midcast["Elemental Magic"] = {
-        main        = { name     = "Akademos",
-                        augments = {'INT+15','"Mag.Atk.Bns."+15','Mag. Acc.+15',}},
-        sub         = "Thrace Strap",
-        ammo        = "Pemphredo Tathlum",
-        head        = gear.RelicHead,
-        body        = gear.RelicBody,
+        main        = "Bunzi's Rod",
+        sub         = "Ammurapi Shield",
+        ammo        = "Ghastly Tathlum +1",
+        head        = gear.EmpyreanHead,
+        body        = gear.EmpyreanBody,
         hands       = gear.EmpyreanHands,
         legs        = gear.EmpyreanLegs,
         feet        = gear.EmpyreanFeet,
         neck        = "Baetyl Pendant",
-        waist       = "Aswang Sash",
-        left_ear    = "Malignance Earring",
+        waist       = "Sacro Cord",
+        left_ear    = "Regal Earring",
         right_ear   = gear.EmpyreanEarring,
-        left_ring   = "Resonance Ring",
-        right_ring  = "Freke Ring",
+        left_ring   = "Freke Ring",
+        right_ring  = "Metamor. Ring +1",
         back        = gear.AmbuscadeCapeMAB,
     }
 
     sets.midcast["Helix"] = set_combine(sets.midcast["Elemental Magic"], {
+        sub         = "Culminus",
         neck        = gear.DynamisNeck,
+        right_ring  = "Mallquis Ring",
         back        = gear.BookwormCape,
     })
 
     sets.MagicBurst = {
         head        = gear.RelicHead,
-        body        = gear.ArtefactBody,
+        body        = gear.EmpyreanBody,
         hands       = gear.EmpyreanHands,
         feet        = gear.EmpyreanFeet,
-        neck        = gear.DynamisNeck,
-        left_ring   = "Jhakri Ring",
+        neck        = "Mizu. Kubikazari",
     }
 
     sets.midcast["Dark Magic"] = set_combine(sets.midcast["Elemental Magic"], {
-        main        = { name     = "Rubicundity",
-                        augments = {'Mag. Acc.+3','"Mag.Atk.Bns."+3','Dark magic skill +5','"Conserve MP"+2',}},
-        sub         = "Ammurapi Shield",
         neck        = "Erra Pendant",
         left_ring   = "Evanescence Ring",
     })
 
+    --  INT and MAB raise the damage, Dark Magic Skill only raises the duration
+    sets.midcast["Kaustra"] = {
+        main        = "Bunzi's Rod",
+        sub         = "Ammurapi Shield",
+        ammo        = "Ghastly Tathlum +1",
+        head        = gear.RelicHead,
+        body        = gear.EmpyreanBody,
+        hands       = gear.EmpyreanHands,
+        legs        = gear.RelicLegs,
+        feet        = gear.EmpyreanFeet,
+        neck        = gear.DynamisNeck,
+        waist       = "Acuity Belt +1",
+        left_ear    = "Regal Earring",
+        right_ear   = "Malignance Earring",
+        left_ring   = "Freke Ring",
+        right_ring  = "Metamor. Ring +1",
+        back        = gear.AmbuscadeCapeMAB,
+    }
+
+    --  Drain/Aspir potency +71%.  Erra Pendant (+5%) and Evanescence Ring (+10%) come from Dark Magic
+    --  Dark Magic Skill raises potency too, INT and MAB do not
     sets.midcast["Drain"] = set_combine(sets.midcast["Dark Magic"], {
-        head        = "Appetence Crown",
-        feet        = "Merlinic Crackows",
-        right_ear   = "Hirudinea Earring",
+        ammo        = "Pemphredo Tathlum",      --  M.Acc +8
+        head        = "Appetence Crown",        --  Potency +10%, Skill +10
+        legs        = gear.RelicLegs,           --  Potency +15%, Skill +19
+        feet        = "Agwu's Pigaches",        --  Potency +20%
+        waist       = "Fucho-no-Obi",           --  Potency +8%
+        left_ear    = "Hirudinea Earring",      --  Potency +3%
+        right_ring  = "Stikini Ring +1",        --  Skill +8, M.Acc +11
     })
 
     sets.midcast["Aspir"] = sets.midcast["Drain"]
@@ -508,9 +515,18 @@ function init_gear_sets()
     sets.PenuryParsimony          = { legs  = gear.EmpyreanLegs }
     sets.Klimaform                = { feet  = gear.EmpyreanFeet }
     sets.AltruismFocalization     = { head  = gear.RelicHead }
-    sets.precast["Enlightenment"] = { body  = gear.RelicBody }
+    sets.precast.JA["Enlightenment"] = { body  = gear.RelicBody }
     sets.TranquilityEquanimity    = { hands = gear.RelicHands }
-    sets.precast["Tabula Rasa"]   = { legs  = gear.RelicLegs }
+    sets.precast.JA["Tabula Rasa"]   = { legs  = gear.RelicLegs }
     sets.Stormsurge               = { feet  = gear.RelicFeet }
     sets.CelerityAlacrity         = { feet  = gear.RelicFeet }
+
+    repopulate_gear_sets()
+    reset_ui()
+end
+
+function repopulate_gear_sets()
+    set_modes_idle(sets.idle)
+
+    set_state_default_value('IdleMode', 'MagicEvasion')
 end
